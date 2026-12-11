@@ -1,0 +1,76 @@
+---
+title: Evidence Coverage Index
+description: A build-time count of every evidence record on the wiki, by page, review state, allegation notice, source host, and claim family.
+sidebar:
+  order: 1.5
+---
+
+import { Aside } from "@astrojs/starlight/components";
+import EvidenceIndex from "../../../../components/wiki/EvidenceIndex.astro";
+import VerificationBadge from "../../../../components/wiki/VerificationBadge.astro";
+
+<VerificationBadge
+  status="source-matched"
+  reviewedAt="11 December 2026"
+  note="Generated each time the site is built from the evidence records already published on wiki pages. It counts the review state each record declares; it does not re-check any source or change any claim's status. The method page's illustrative example record is excluded."
+/>
+
+Every claim on this wiki is backed by an **evidence record**: the boxed citation
+that names a source, its exact locator, what it can show, and how far it was
+reviewed. This index counts those records so readers can see, page by page, how much
+of the wiki rests on directly checked media and how much on source-matched metadata
+or warned machine-transcript leads.
+
+<Aside type="caution" title="Counts describe the wiki, not the truth of any claim">
+  A high count of checked records does not make a page's conclusions correct, and a
+  page full of machine leads is not thereby wrong. The numbers show which kind of
+  evidence each page leans on. Read the individual records before relying on a
+  claim, and see [Sources & Verification Method](/wiki/archive/methodology/) for
+  what each state means.
+</Aside>
+
+## Wiki-wide totals
+
+<EvidenceIndex part="summary" />
+
+**Checked** below combines primary-media checks, reviewed community reposts, and
+corroborated records. A single claim can cite several sources, so record counts are
+higher than claim counts. Allegation notices are counted separately because they sit
+on top of a record's review state rather than replacing it.
+
+## Coverage by page
+
+The **page status** column repeats the badge at the top of each page. **Latest
+review** is the most recent date found on the page badge or any of its records; a
+page with older records may still contain unrevised material.
+
+<EvidenceIndex part="pages" />
+
+## Where cited sources are hosted
+
+Internet Archive items are listed by container, because citations draw on several
+separately uploaded collections. Platform hosts are first-party or community
+pages; a host name here says nothing about who controls an account.
+
+<EvidenceIndex part="hosts" />
+
+## Claim families
+
+Claim IDs follow the pattern `HIMR-FAMILY-0001`. The family prefix usually names the
+topic page or research pass that introduced the claim. Use this table to find every
+page that carries part of a family.
+
+<EvidenceIndex part="families" />
+
+## Using this index
+
+- **Finding review work:** pages with many machine leads and few checked records are
+  the best candidates for direct audio review in the maintainers' private workspace.
+- **Checking a citation:** search the page for its claim ID; every evidence record
+  shows the ID, locator, and review date.
+- **Reporting a problem:** follow the
+  [contributing guide](https://github.com/Dobby-Cinematic-Universe/hidinginmyroom.com/blob/main/CONTRIBUTING.md)
+  and quote the claim ID and source locator.
+
+Readers looking for the meaning of a nickname or label rather than its evidence can
+start with the [Glossary of Terms & Labels](/wiki/overview/glossary/).

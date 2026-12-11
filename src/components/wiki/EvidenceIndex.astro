@@ -1,0 +1,185 @@
+---
+import {
+  buildEvidenceIndex,
+  NOTICE_LABELS,
+  REVIEW_STATE_LABELS,
+} from '../../lib/wiki/evidence-index.mjs';
+
+interface Props {
+  part: 'summary' | 'pages' | 'hosts' | 'families';
+}
+
+const { part } = Astro.props;
+const files = import.meta.glob('../../content/docs/wiki/**/*.mdx', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+const index = buildEvidenceIndex(files);
+const number = new Intl.NumberFormat('en-GB');
+const dateLabel = (iso: string | null) =>
+  iso
+    ? new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC',
+      })
+    : '—';
+const badgeLabels: Record<string, string> = {
+  unverified: 'Unverified',
+  'source-matched': 'Source matched',
+  'video-checked': 'Video checked',
+  'community-media-checked': 'Community media checked',
+  corroborated: 'Corroborated',
+  disputed: 'Disputed',
+};
+const percent = (value: number) =>
+  index.totals.records ? `${Math.round((value / index.totals.records) * 100)}%` : '0%';
+const noticeTotal = Object.values(index.totals.notices).reduce((sum, value) => sum + value, 0);
+---
+
+{part === 'summary' && (
+  <div class="evidence-index__scroll">
+    <table class="evidence-index">
+      <caption>
+        {number.format(index.totals.records)} evidence records on{' '}
+        {number.format(index.totals.pagesWithRecords)} of {number.format(index.totals.pages)} wiki pages
+      </caption>
+      <thead>
+        <tr><th scope="col">Review state shown on the record</th><th scope="col">Records</th><th scope="col">Share</th></tr>
+      </thead>
+      <tbody>
+        {Object.entries(index.totals.states).map(([state, count]) => (
+          <tr>
+            <th scope="row">{REVIEW_STATE_LABELS[state as keyof typeof REVIEW_STATE_LABELS]}</th>
+            <td>{number.format(count)}</td>
+            <td>{percent(count)}</td>
+          </tr>
+        ))}
+      </tbody>
+      <tbody>
+        {Object.entries(index.totals.notices).map(([notice, count]) => (
+          <tr>
+            <th scope="row">Carrying the “{NOTICE_LABELS[notice as keyof typeof NOTICE_LABELS] ?? notice}” notice</th>
+            <td>{number.format(count)}</td>
+            <td>{percent(count)}</td>
+          </tr>
+        ))}
+        {noticeTotal === 0 && (
+          <tr><th scope="row">Carrying an allegation notice</th><td>0</td><td>0%</td></tr>
+        )}
+      </tbody>
+    </table>
+  </div>
+)}
+
+{part === 'pages' &&
+  index.sections.map((section) => (
+    <div class="evidence-index__section">
+      <h3 id={`evidence-${section.section}`}>{section.label}</h3>
+      <div class="evidence-index__scroll" role="region" aria-label={`${section.label} evidence counts`} tabindex="0">
+        <table class="evidence-index">
+          <thead>
+            <tr>
+              <th scope="col">Page</th>
+              <th scope="col">Page status</th>
+              <th scope="col">Records</th>
+              <th scope="col" title="Primary media checked, community repost reviewed, or corroborated">Checked</th>
+              <th scope="col">Source matched</th>
+              <th scope="col">Machine leads</th>
+              <th scope="col">Conflict</th>
+              <th scope="col">Allegation notices</th>
+              <th scope="col">Latest review</th>
+            </tr>
+          </thead>
+          <tbody>
+            {section.pages.map((page) => (
+              <tr>
+                <th scope="row"><a href={page.href}>{page.title}</a></th>
+                <td>{page.badgeStatus ? badgeLabels[page.badgeStatus] ?? page.badgeStatus : '—'}</td>
+                <td>{page.records}</td>
+                <td>{page.checked}</td>
+                <td>{page.states['source-matched']}</td>
+                <td>{page.states['unverified-research-lead']}</td>
+                <td>{page.states.disputed}</td>
+                <td>{page.notices}</td>
+                <td>{dateLabel(page.latestReview)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  ))}
+
+{part === 'hosts' && (
+  <div class="evidence-index__scroll" role="region" aria-label="Evidence records by source host" tabindex="0">
+    <table class="evidence-index">
+      <thead>
+        <tr><th scope="col">Where the cited item is hosted</th><th scope="col">Records</th><th scope="col">Pages citing it</th></tr>
+      </thead>
+      <tbody>
+        {index.hosts.map((host) => (
+          <tr><th scope="row"><code>{host.host}</code></th><td>{host.records}</td><td>{host.pages}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}
+
+{part === 'families' && (
+  <div class="evidence-index__scroll" role="region" aria-label="Claim-ID families" tabindex="0">
+    <table class="evidence-index">
+      <thead>
+        <tr><th scope="col">Claim family</th><th scope="col">Distinct claims</th><th scope="col">Records</th><th scope="col">Where it appears</th></tr>
+      </thead>
+      <tbody>
+        {index.families.map((family) => (
+          <tr>
+            <th scope="row"><code>{family.family}</code></th>
+            <td>{family.claims}</td>
+            <td>{family.records}</td>
+            <td>
+              {family.pages.map((page, position) => (
+                <>{position > 0 && ', '}<a href={page.href}>{page.title}</a></>
+              ))}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}
+
+<style>
+  .evidence-index__scroll {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .evidence-index__scroll:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+  .evidence-index {
+    display: table;
+    width: 100%;
+    font-size: var(--sl-text-sm);
+  }
+  .evidence-index caption {
+    caption-side: top;
+    text-align: start;
+    font-weight: 600;
+    padding-block-end: 0.5rem;
+  }
+  .evidence-index th[scope='row'] {
+    font-weight: 500;
+  }
+  .evidence-index td {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .evidence-index td:last-child {
+    white-space: normal;
+  }
+</style>
