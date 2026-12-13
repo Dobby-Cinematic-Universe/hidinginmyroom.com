@@ -3,6 +3,7 @@ import starlight from '@astrojs/starlight';
 import { fileURLToPath } from 'node:url';
 import { createDevWatchIgnore } from './scripts/dev-watch-ignore.mjs';
 import { privateRagProxy } from './scripts/rag/dev-proxy.mjs';
+import { buildWikiSidebar, collectWikiPages } from './scripts/wiki-sidebar.mjs';
 
 const site = process.env.SITE_URL?.trim() || 'https://hidinginmyroom.com';
 
@@ -30,26 +31,7 @@ export default defineConfig({
         { label: 'Main Site', link: '/' },
         { label: 'Transcript Corpus', link: '/corpus/' },
         { label: 'Wiki Portal', link: '/wiki/' },
-        {
-          label: 'Overview & Chronology',
-          items: [{ autogenerate: { directory: 'wiki/overview' } }],
-        },
-        {
-          label: 'Characters & Figures',
-          items: [{ autogenerate: { directory: 'wiki/characters' } }],
-        },
-        {
-          label: 'Eras & Locations',
-          items: [{ autogenerate: { directory: 'wiki/eras' } }],
-        },
-        {
-          label: 'Events & Controversies',
-          items: [{ autogenerate: { directory: 'wiki/events' } }],
-        },
-        {
-          label: 'Archive & Sources',
-          items: [{ autogenerate: { directory: 'wiki/archive' } }],
-        },
+        ...buildWikiSidebar(collectWikiPages(fileURLToPath(new URL('./src/content/docs', import.meta.url)))),
       ],
     }),
   ],
